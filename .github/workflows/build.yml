@@ -129,6 +129,30 @@ jobs:
           echo Branche: ${BRANCH_NAME}; \
           echo Digests: ${{ steps.docker_build.outputs.digest }}
 
+      - name: Show installed versions
+        env:
+          IMAGE: ${{ env.DOCKERHUB_TAG }}@${{ steps.docker_build.outputs.digest }}
+        run: |
+          PHP_VERSION=$(docker run --rm --entrypoint php "$IMAGE" -r 'echo PHP_VERSION;')
+          APACHE_VERSION=$(docker run --rm --entrypoint apache2 "$IMAGE" -v | sed -n 's/^Server version: //p')
+          DEBIAN_VERSION=$(docker run --rm --entrypoint cat "$IMAGE" /etc/debian_version)
+          PYTHON_VERSION=$(docker run --rm --entrypoint sh "$IMAGE" -c 'command -v python3 >/dev/null && python3 --version || echo none')
+
+          {
+            echo "## PHP ${PHP_VERSION} (${{ matrix.php }}, ${{ matrix.python }})"
+            echo ""
+            echo "| Component | Version |"
+            echo "|---|---|"
+            echo "| PHP | **${PHP_VERSION}** |"
+            echo "| Apache | ${APACHE_VERSION} |"
+            echo "| Debian | ${DEBIAN_VERSION} |"
+            echo "| Python | ${PYTHON_VERSION} |"
+            echo "| Tags | \`${{ steps.docker_tags.outputs.tags }}\` |"
+            echo "| Digest | \`${{ steps.docker_build.outputs.digest }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "::notice title=PHP ${{ matrix.php }} (${{ matrix.python }})::PHP ${PHP_VERSION}"
+
   pushreadme:
     runs-on: ubuntu-latest
     name: Push README to Docker Hub
